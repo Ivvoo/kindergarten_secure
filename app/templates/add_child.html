@@ -1,0 +1,53 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Добавление ребёнка</title>
+</head>
+<body>
+    <h1>Добавление ребёнка</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>Имя ребёнка:</label>
+        <input type="text" name="first_name" required>
+        <br><br>
+
+        <label>Фамилия ребёнка:</label>
+        <input type="text" name="last_name" required>
+        <br><br>
+
+        <label>Дата рождения:</label>
+        <input type="date" name="birth_date" required>
+        <br><br>
+
+        <label>Группа:</label>
+        <input type="text" name="group_name">
+        <br><br>
+
+        <label>Родитель:</label>
+        <select name="parent_id" required>
+            <option value="">Выберите родителя</option>
+            {% for parent in parents %}
+            <option value="{{ parent.id }}">
+                {{ parent.username }} ({{ parent.email }})
+            </option>
+            {% endfor %}
+        </select>
+        <br><br>
+
+        <button type="submit">Добавить ребёнка</button>
+    </form>
+
+    <br>
+    <a href="{{ url_for('admin.dashboard') }}">Назад в панель администратора</a>
+</body>
+</html>

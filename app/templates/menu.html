@@ -1,0 +1,72 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Меню детского сада</title>
+</head>
+<body>
+
+    <h1>Меню детского сада</h1>
+
+    <p>
+        <a href="{{ url_for('public_menu') }}">Главная страница</a>
+        {% if not current_user.is_authenticated %}
+        | <a href="{{ url_for('auth.login') }}">Войти в систему</a>
+        {% endif %}
+    </p>
+
+    {% if menu_items %}
+    {% for item in menu_items %}
+    <div style="border: 1px solid #ccc; padding: 12px; margin-bottom: 12px;">
+
+        <h3>{{ item.name }}</h3>
+
+        <p>
+            <strong>Дата:</strong>
+            {{ item.menu_date.strftime('%d.%m.%Y') }}
+        </p>
+
+        <p>
+            <strong>Приём пищи:</strong>
+
+            {% if item.meal_type == 'breakfast' %}
+            Завтрак
+            {% elif item.meal_type == 'lunch' %}
+            Обед
+            {% elif item.meal_type == 'snack' %}
+            Полдник
+            {% elif item.meal_type == 'dinner' %}
+            Ужин
+            {% else %}
+            {{ item.meal_type }}
+            {% endif %}
+        </p>
+
+        {% if item.description %}
+        <p>
+            <strong>Описание:</strong>
+            {{ item.description }}
+        </p>
+        {% endif %}
+
+        {% if item.allergens %}
+        <p>
+            <strong>Аллергены:</strong>
+            {{ item.allergens }}
+        </p>
+        {% else %}
+        <p>
+            <strong>Аллергены:</strong>
+            не указаны
+        </p>
+        {% endif %}
+
+    </div>
+    {% endfor %}
+    {% else %}
+    <p>Меню пока не заполнено.</p>
+    {% endif %}
+
+</body>
+</html>

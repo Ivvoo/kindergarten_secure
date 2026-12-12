@@ -1,0 +1,86 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Управление пользователями</title>
+</head>
+<body>
+
+    <h1>Управление пользователями</h1>
+
+    <p><a href="{{ url_for('admin.dashboard') }}">Назад в панель администратора</a></p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Логин</th>
+                <th>Email</th>
+                <th>Роль</th>
+                <th>Дата регистрации</th>
+                <th>Статус</th>
+                <th>Изменить роль</th>
+                <th>Доступ</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email }}</td>
+
+                <td>
+                    {% if user.role == "admin" %}
+                    Администратор
+                    {% elif user.role == "staff" %}
+                    Сотрудник
+                    {% else %}
+                    Родитель
+                    {% endif %}
+                </td>
+
+                <td>{{ user.created_at.strftime("%d.%m.%Y") if user.created_at else "—" }}</td>
+
+                <td>
+                    {{ "Активен" if user.is_active else "Заблокирован" }}
+                </td>
+
+                <td>
+                    <form method="POST" action="{{ url_for('admin.change_user_role', user_id=user.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <select name="role">
+                            <option value="parent" {% if user.role=="parent" %}selected{% endif %}>Родитель</option>
+                            <option value="staff" {% if user.role=="staff" %}selected{% endif %}>Сотрудник</option>
+                            <option value="admin" {% if user.role=="admin" %}selected{% endif %}>Администратор</option>
+                        </select>
+
+                        <button type="submit">Сохранить</button>
+                    </form>
+                </td>
+
+                <td>
+                    <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit">
+                            {{ "Заблокировать" if user.is_active else "Восстановить" }}
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+</html>

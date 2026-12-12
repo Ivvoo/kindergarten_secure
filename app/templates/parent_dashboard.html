@@ -9,13 +9,54 @@
     <h1>Личный кабинет родителя</h1>
     <h2>Частный детский сад</h2>
 
+    <h3>Мои дети</h3>
+
+    {% if children %}
+    {% for child in children %}
+    <hr>
+
+    <h4>{{ child.first_name }} {{ child.last_name }}</h4>
+
+    <p>Дата рождения: {{ child.birth_date }}</p>
+    <p>Группа: {{ child.group_name or "Не указана" }}</p>
+
+    <a href="{{ url_for('parent.child_attendance', child_id=child.id) }}">
+        Посмотреть посещаемость
+    </a>
+
+    <br>
+    {% endfor %}
+    {% else %}
+    <p>К вашему аккаунту пока не привязаны дети.</p>
+    {% endif %}
+
+    <hr>
+
+    <h3>Возможности кабинета</h3>
+
     <ul>
-        <li>Посещаемость ребёнка</li>
-        <li>Меню детского сада</li>
-        <li>Оплата услуг</li>
-        <li>Чат с воспитателем</li>
+        <li>
+            <a href="{{ url_for('parent.menu') }}">
+                Просмотр меню детского сада
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('parent.payments') }}">
+                Просмотр платежей
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('parent.chat_contacts') }}">
+                Чат с воспитателем
+            </a>
+        </li>
     </ul>
 
-    <a href="{{ url_for('auth.logout') }}">Выйти из системы</a>
+    <form method="POST" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Выйти из системы</button>
+    </form>
 </body>
 </html>

@@ -10,6 +10,12 @@ def role_required(role):
         @wraps(function)
         @login_required
         def wrapper(*args, **kwargs):
+
+            # Дополнительная проверка активности аккаунта
+            if not current_user.is_active:
+                abort(403)
+
+            # Проверка роли пользователя
             if current_user.role != role:
                 abort(403)
 

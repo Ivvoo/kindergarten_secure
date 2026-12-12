@@ -1,0 +1,57 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Журнал безопасности</title>
+</head>
+<body>
+    <h1>Журнал безопасности</h1>
+
+    <p>
+        <a href="{{ url_for('admin.dashboard') }}">
+            Вернуться в панель администратора
+        </a>
+    </p>
+
+    {% if logs %}
+    <table border="1" cellpadding="8" cellspacing="0">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Пользователь</th>
+                <th>Событие</th>
+                <th>IP-адрес</th>
+                <th>Дата и время</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.id }}</td>
+                <td>{{ log.username or "Неизвестен" }}</td>
+
+                <td>
+                    {% if log.action == "successful_login" %}
+                    Успешный вход
+                    {% elif log.action == "failed_login" %}
+                    Неудачная попытка входа
+                    {% elif log.action == "logout" %}
+                    Выход из системы
+                    {% else %}
+                    {{ log.action }}
+                    {% endif %}
+                </td>
+
+                <td>{{ log.ip_address or "Не указан" }}</td>
+                <td>{{ log.created_at.strftime("%d.%m.%Y %H:%M:%S") }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Записей пока нет.</p>
+    {% endif %}
+</body>
+</html>

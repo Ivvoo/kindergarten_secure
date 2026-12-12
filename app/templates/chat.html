@@ -1,0 +1,72 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Чат с воспитателем</title>
+</head>
+<body>
+    <h1>Чат с сотрудником</h1>
+
+    <h3>Собеседник: {{ staff_member.username }}</h3>
+
+    <p>
+        <a href="{{ url_for('parent.chat_contacts') }}">
+            Назад к списку сотрудников
+        </a>
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <hr>
+
+    <h3>История сообщений</h3>
+
+    {% if messages %}
+    {% for msg in messages %}
+    <div style="border: 1px solid #ccc; padding: 10px; margin-bottom: 10px;">
+        <p>
+            <strong>
+                {% if msg.sender_id == staff_member.id %}
+                {{ staff_member.username }}
+                {% else %}
+                Вы
+                {% endif %}
+            </strong>
+        </p>
+
+        <p>{{ msg.message }}</p>
+
+        <small>
+            {{ msg.created_at.strftime('%d.%m.%Y %H:%M') }}
+        </small>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p>Сообщений пока нет. Напишите первым!</p>
+    {% endif %}
+
+    <hr>
+
+    <h3>Новое сообщение</h3>
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <textarea name="message"
+                  rows="4"
+                  cols="50"
+                  maxlength="5000"
+                  placeholder="Введите сообщение..."
+                  required></textarea>
+
+        <br><br>
+
+        <button type="submit">Отправить</button>
+    </form>
+</body>
+</html>

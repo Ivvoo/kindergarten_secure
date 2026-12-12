@@ -1,0 +1,35 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Переписки с родителями</title>
+</head>
+<body>
+    <h1>Общение с родителями</h1>
+
+    <p>
+        <a href="{{ url_for('staff.dashboard') }}">
+            Вернуться в личный кабинет
+        </a>
+    </p>
+
+    <h3>Список родителей</h3>
+
+    {% if parents %}
+    <ul>
+        {% for parent in parents %}
+        <li>
+            {{ parent.username }}
+
+            <a href="{{ url_for('staff.chat', parent_id=parent.id) }}">
+                Открыть переписку
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Пока нет переписок с родителями.</p>
+    {% endif %}
+</body>
+</html>

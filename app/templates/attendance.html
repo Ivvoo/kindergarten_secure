@@ -1,0 +1,76 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Учёт посещаемости</title>
+</head>
+<body>
+    <h1>Учёт посещаемости</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <form method="GET">
+        <label>Дата посещения:</label>
+        <input type="date"
+               name="attendance_date"
+               value="{{ selected_date }}"
+               required>
+        <button type="submit">Выбрать дату</button>
+    </form>
+
+    <hr>
+
+    {% if children %}
+    <h2>Список детей</h2>
+
+    {% for child in children %}
+    {% set child_status = attendance_by_child.get(child.id, "") %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden"
+               name="attendance_date"
+               value="{{ selected_date }}">
+        <input type="hidden"
+               name="child_id"
+               value="{{ child.id }}">
+
+        <h3>Ребёнок №{{ child.id }}</h3>
+
+        <label>Статус:</label>
+        <select name="status" required>
+            <option value="">Выберите статус</option>
+
+            <option value="present"
+                    {% if child_status=="present" %}selected{% endif %}>
+                Присутствует
+            </option>
+
+            <option value="absent"
+                    {% if child_status=="absent" %}selected{% endif %}>
+                Отсутствует
+            </option>
+
+            <option value="late"
+                    {% if child_status=="late" %}selected{% endif %}>
+                Опоздал
+            </option>
+        </select>
+
+        <button type="submit">Сохранить</button>
+    </form>
+
+    <hr>
+    {% endfor %}
+    {% else %}
+    <p>В системе пока нет зарегистрированных детей.</p>
+    {% endif %}
+
+    <a href="{{ url_for('staff.dashboard') }}">Назад в панель сотрудника</a>
+</body>
+</html>

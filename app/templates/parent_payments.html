@@ -1,0 +1,61 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои платежи</title>
+</head>
+<body>
+    <h1>Платежи за детский сад</h1>
+
+    <p>
+        <a href="{{ url_for('parent.dashboard') }}">
+            Вернуться в личный кабинет
+        </a>
+    </p>
+
+    <hr>
+
+    {% if payments %}
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>Ребёнок</th>
+                <th>Месяц оплаты</th>
+                <th>Сумма</th>
+                <th>Срок оплаты</th>
+                <th>Статус</th>
+                <th>Дата оплаты</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for payment in payments %}
+            <tr>
+                <td>{{ payment.child_name }}</td>
+                <td>{{ payment.payment_month }}</td>
+                <td>{{ payment.amount }} руб.</td>
+                <td>{{ payment.due_date.strftime('%d.%m.%Y') }}</td>
+                <td>
+                    {% if payment.status == "paid" %}
+                    Оплачено
+                    {% else %}
+                    Ожидает оплаты
+                    {% endif %}
+                </td>
+                <td>
+                    {% if payment.paid_at %}
+                    {{ payment.paid_at.strftime('%d.%m.%Y %H:%M') }}
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Выставленных счетов пока нет.</p>
+    {% endif %}
+</body>
+</html>

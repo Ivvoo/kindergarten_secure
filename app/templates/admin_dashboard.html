@@ -11,13 +11,79 @@
 
     <p>Добро пожаловать в систему управления детским садом!</p>
 
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <h3>Управление системой</h3>
+
     <ul>
-        <li>Управление пользователями</li>
-        <li>Управление сотрудниками</li>
-        <li>Управление родителями</li>
-        <li>Просмотр журналов безопасности</li>
+        <li>
+            <a href="{{ url_for('admin.users_list') }}">
+                Управление пользователями
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.staff_list') }}">
+                Управление сотрудниками
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.parents_list') }}">
+                Управление родителями
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.add_child') }}">
+                Добавить ребёнка
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.children_list') }}">
+                Просмотреть список детей
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.add_menu_item') }}">
+                Добавить блюдо в меню
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.add_payment') }}">
+                Выставить счёт родителю
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.payments_list') }}">
+                Просмотреть все платежи
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.security_logs') }}">
+                Просмотреть журнал безопасности
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('admin.user_sessions') }}">
+                Просмотреть пользовательские сессии
+            </a>
+        </li>
     </ul>
 
-    <a href="{{ url_for('auth.logout') }}">Выйти из системы</a>
+    <form method="POST" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Выйти из системы</button>
+    </form>
 </body>
 </html>

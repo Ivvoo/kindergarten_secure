@@ -1,0 +1,42 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Список детей</title>
+</head>
+<body>
+    <h1>Список детей</h1>
+
+    {% if children %}
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>ID</th>
+            <th>Имя</th>
+            <th>Фамилия</th>
+            <th>Дата рождения</th>
+            <th>Группа</th>
+            <th>Родитель</th>
+        </tr>
+
+        {% for child in children %}
+        <tr>
+            <td>{{ child.id }}</td>
+            <td>{{ child.first_name }}</td>
+            <td>{{ child.last_name }}</td>
+            <td>{{ child.birth_date }}</td>
+            <td>{{ child.group_name or "Не указана" }}</td>
+            <td>{{ child.parent_username }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>В системе пока нет зарегистрированных детей.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('admin.add_child') }}">Добавить ребёнка</a>
+    <br><br>
+    <a href="{{ url_for('admin.dashboard') }}">Назад в панель администратора</a>
+</body>
+</html>

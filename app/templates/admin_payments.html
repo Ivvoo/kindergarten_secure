@@ -1,0 +1,88 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление платежами</title>
+</head>
+<body>
+    <h1>Управление платежами</h1>
+
+    <p>
+        <a href="{{ url_for('admin.dashboard') }}">
+            Вернуться в панель администратора
+        </a>
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <hr>
+
+    {% if payments %}
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Ребёнок</th>
+                <th>Родитель</th>
+                <th>Месяц</th>
+                <th>Сумма</th>
+                <th>Срок оплаты</th>
+                <th>Статус</th>
+                <th>Дата оплаты</th>
+                <th>Действие</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for payment in payments %}
+            <tr>
+                <td>{{ payment.id }}</td>
+                <td>{{ payment.child_name }}</td>
+                <td>{{ payment.parent_username }}</td>
+                <td>{{ payment.payment_month }}</td>
+                <td>{{ payment.amount }} руб.</td>
+                <td>{{ payment.due_date.strftime('%d.%m.%Y') }}</td>
+                <td>
+                    {% if payment.status == "paid" %}
+                    Оплачено
+                    {% else %}
+                    Ожидает оплаты
+                    {% endif %}
+                </td>
+                <td>
+                    {% if payment.paid_at %}
+                    {{ payment.paid_at.strftime('%d.%m.%Y %H:%M') }}
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+                <td>
+                    {% if payment.status != "paid" %}
+                    <form method="POST"
+                          action="{{ url_for('admin.confirm_payment', payment_id=payment.id) }}">
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+                        <button type="submit">
+                            Подтвердить оплату
+                        </button>
+                    </form>
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Платежей пока нет.</p>
+    {% endif %}
+</body>
+</html>

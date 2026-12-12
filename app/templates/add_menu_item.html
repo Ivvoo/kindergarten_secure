@@ -1,0 +1,52 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Добавление блюда</title>
+</head>
+<body>
+    <h1>Добавление блюда в меню</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>Название блюда:</label><br>
+        <input type="text" name="name" required>
+        <br><br>
+
+        <label>Описание и состав:</label><br>
+        <textarea name="description"></textarea>
+        <br><br>
+
+        <label>Приём пищи:</label><br>
+        <select name="meal_type" required>
+            <option value="">Выберите</option>
+            <option value="breakfast">Завтрак</option>
+            <option value="lunch">Обед</option>
+            <option value="snack">Полдник</option>
+            <option value="dinner">Ужин</option>
+        </select>
+        <br><br>
+
+        <label>Дата меню:</label><br>
+        <input type="date" name="menu_date" required>
+        <br><br>
+
+        <label>Аллергены:</label><br>
+        <textarea name="allergens"></textarea>
+        <br><br>
+
+        <button type="submit">Добавить блюдо</button>
+    </form>
+
+    <br>
+    <a href="{{ url_for('admin.dashboard') }}">Назад в панель администратора</a>
+</body>
+</html>

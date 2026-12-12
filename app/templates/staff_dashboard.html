@@ -9,12 +9,37 @@
     <h1>Личный кабинет сотрудника</h1>
     <h2>Частный детский сад</h2>
 
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <h3>Функции сотрудника</h3>
+
     <ul>
-        <li>Учёт посещаемости детей</li>
-        <li>Управление меню</li>
-        <li>Общение с родителями</li>
+        <li>
+            <a href="{{ url_for('staff.attendance') }}">
+                Учёт посещаемости детей
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('staff.menu') }}">
+                Просмотр меню детского сада
+            </a>
+        </li>
+
+        <li>
+            <a href="{{ url_for('staff.chat_contacts') }}">
+                Общение с родителями
+            </a>
+        </li>
     </ul>
 
-    <a href="{{ url_for('auth.logout') }}">Выйти из системы</a>
+    <form method="POST" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Выйти из системы</button>
+    </form>
 </body>
 </html>

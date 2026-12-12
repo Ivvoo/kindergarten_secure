@@ -1,0 +1,47 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Посещаемость ребёнка</title>
+</head>
+<body>
+    <h1>Посещаемость ребёнка</h1>
+
+    <h2>{{ child.first_name }} {{ child.last_name }}</h2>
+    <p>Дата рождения: {{ child.birth_date }}</p>
+
+    {% if records %}
+    <h3>История посещений</h3>
+
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Дата</th>
+            <th>Статус</th>
+        </tr>
+
+        {% for record in records %}
+        <tr>
+            <td>{{ record.attendance_date }}</td>
+            <td>
+                {% if record.status == "present" %}
+                Присутствовал
+                {% elif record.status == "absent" %}
+                Отсутствовал
+                {% elif record.status == "late" %}
+                Опоздал
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>Записи о посещаемости пока отсутствуют.</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('parent.dashboard') }}">
+        Назад в личный кабинет
+    </a>
+</body>
+</html>

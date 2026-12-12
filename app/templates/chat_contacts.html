@@ -1,0 +1,35 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Выбор воспитателя</title>
+</head>
+<body>
+    <h1>Общение с воспитателем</h1>
+
+    <p>
+        <a href="{{ url_for('parent.dashboard') }}">
+            Вернуться в личный кабинет
+        </a>
+    </p>
+
+    <h3>Выберите сотрудника для общения</h3>
+
+    {% if staff_members %}
+    <ul>
+        {% for staff in staff_members %}
+        <li>
+            {{ staff.username }}
+
+            <a href="{{ url_for('parent.chat', staff_id=staff.id) }}">
+                Открыть чат
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Пока нет доступных сотрудников.</p>
+    {% endif %}
+</body>
+</html>
