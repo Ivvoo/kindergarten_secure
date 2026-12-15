@@ -119,6 +119,42 @@ def add_menu_item():
     return render_template("add_menu_item.html")
 
 
+# ==========================================
+# УПРАВЛЕНИЕ МЕНЮ
+# ==========================================
+
+@admin.route("/menu")
+@role_required("admin")
+def menu_list():
+    menu_items = MenuItem.query.order_by(
+        MenuItem.menu_date.desc(),
+        MenuItem.id.desc()
+    ).all()
+
+    return render_template("admin_menu.html", menu_items=menu_items)
+
+
+@admin.route("/menu/<int:item_id>/toggle", methods=["POST"])
+@role_required("admin")
+def toggle_menu_item(item_id):
+    item = db.session.get(MenuItem, item_id)
+
+    if not item:
+        flash("Блюдо не найдено.", "danger")
+    else:
+        item.is_active = not item.is_active
+        db.session.commit()
+
+        flash(
+            "Блюдо восстановлено в меню."
+            if item.is_active
+            else "Блюдо убрано из меню.",
+            "success"
+        )
+
+    return redirect(url_for("admin.menu_list"))
+
+
 @admin.route("/payments/add", methods=["GET", "POST"])
 @role_required("admin")
 def add_payment():

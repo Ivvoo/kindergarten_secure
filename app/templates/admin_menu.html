@@ -1,0 +1,70 @@
+﻿
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Управление меню</title>
+</head>
+<body>
+    <h1>Управление меню детского сада</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    <p>
+        <a href="{{ url_for('admin.add_menu_item') }}">Добавить блюдо</a>
+    </p>
+
+    <p>
+        <a href="{{ url_for('admin.dashboard') }}">Назад в панель администратора</a>
+    </p>
+
+    <hr>
+
+    {% if menu_items %}
+    {% for item in menu_items %}
+    <div>
+        <h3>{{ item.name }}</h3>
+
+        <p>
+            Дата:
+            {{ item.menu_date.strftime('%d.%m.%Y') if item.menu_date else 'Не указана' }}
+        </p>
+
+        <p>Тип приёма пищи: {{ item.meal_type }}</p>
+
+        {% if item.description %}
+        <p>Описание: {{ item.description }}</p>
+        {% endif %}
+
+        {% if item.allergens %}
+        <p>Аллергены: {{ item.allergens }}</p>
+        {% endif %}
+
+        {% if item.is_active %}
+        <p>Статус: Блюдо отображается в меню</p>
+        <form method="POST"
+              action="{{ url_for('admin.toggle_menu_item', item_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Убрать из меню</button>
+        </form>
+        {% else %}
+        <p>Статус: Блюдо скрыто</p>
+        <form method="POST"
+              action="{{ url_for('admin.toggle_menu_item', item_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Восстановить в меню</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <hr>
+    {% endfor %}
+    {% else %}
+    <p>Блюд пока нет.</p>
+    {% endif %}
+</body>
+</html>
