@@ -40,7 +40,7 @@ def save_login_log(user, username, action):
 
 
 @auth.route("/login", methods=["GET", "POST"])
-@limiter.limit("5 per 15 minutes", methods=["POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("index"))
@@ -52,6 +52,11 @@ def login():
         user = User.query.filter_by(username=username).first()
 
         if user and user.check_password(password) and user.is_active:
+
+            # Переводим старый хеш на bcrypt после успешной проверки пароля.
+            # Слишком длинные старые пароли остаются совместимыми с Werkzeug.
+            if not user.uses_bcrypt() and user.password_fits_bcrypt(password):
+                user.set_password(password)
 
             # Создаём новую авторизованную сессию
             login_user(user)

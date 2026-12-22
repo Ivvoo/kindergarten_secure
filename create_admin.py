@@ -24,6 +24,8 @@ with app.app_context():
 
         if len(password) < 12:
             print("Пароль должен содержать минимум 12 символов.")
+        elif not User.password_fits_bcrypt(password):
+            print("Пароль должен занимать не более 72 байт.")
         elif password != password_confirm:
             print("Пароли не совпадают.")
         else:

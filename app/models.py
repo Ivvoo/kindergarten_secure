@@ -2,9 +2,9 @@
 from datetime import datetime
 
 from flask_login import UserMixin
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import check_password_hash as check_legacy_password_hash
 
-from .extensions import db
+from .extensions import db, bcrypt
 
 
 class User(UserMixin, db.Model):
@@ -20,11 +20,31 @@ class User(UserMixin, db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+    BCRYPT_MAX_PASSWORD_BYTES = 72
+
+    @staticmethod
+    def password_fits_bcrypt(password):
+        return len(password.encode("utf-8")) <= User.BCRYPT_MAX_PASSWORD_BYTES
+
+    def uses_bcrypt(self):
+        return self.password_hash.startswith(("$2a$", "$2b$", "$2y$"))
+
     def set_password(self, password):
-        self.password_hash = generate_password_hash(password)
+        if not self.password_fits_bcrypt(password):
+            raise ValueError("Пароль должен занимать не более 72 байт.")
+        self.password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
 
     def check_password(self, password):
-        return check_password_hash(self.password_hash, password)
+        if self.uses_bcrypt():
+            if not self.password_fits_bcrypt(password):
+                return False
+            try:
+                return bcrypt.check_password_hash(self.password_hash, password)
+            except ValueError:
+                return False
+
+        # Поддержка ранее созданных учётных записей Werkzeug.
+        return check_legacy_password_hash(self.password_hash, password)
 
     def __repr__(self):
         return f"<User {self.username}>"
@@ -114,8 +134,7 @@ class Attendance(db.Model):
     # Статус: present, absent или late
     status = db.Column(db.String(20), nullable=False)
 
-    # Дополнительный комментарий
-    comment = db.Column(db.Text)
+    
 
     created_at = db.Column(
         db.DateTime,

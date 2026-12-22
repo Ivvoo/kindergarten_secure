@@ -62,6 +62,10 @@ def add_child():
     return render_template("add_child.html", parents=parents)
 
 
+# ==========================================
+# УПРАВЛЕНИЕ ВОСПИТАННИКАМИ
+# ==========================================
+
 @admin.route("/children")
 @role_required("admin")
 def children_list():
@@ -75,10 +79,109 @@ def children_list():
             "id": child.id,
             **child.get_personal_data(),
             "group_name": child.group_name,
+            "is_active": child.is_active,
             "parent_username": parent.username if parent else "Не найден"
         })
 
-    return render_template("children_list.html", children=children_data)
+    return render_template(
+        "children_list.html",
+        children=children_data
+    )
+
+
+# Редактирование данных ребёнка
+@admin.route("/children/<int:child_id>/edit", methods=["GET", "POST"])
+@role_required("admin")
+def edit_child(child_id):
+    child = Child.query.filter_by(id=child_id).first_or_404()
+
+    personal_data = child.get_personal_data()
+
+    editing_child = {
+        "id": child.id,
+        "first_name": personal_data["first_name"],
+        "last_name": personal_data["last_name"],
+        "birth_date": personal_data["birth_date"],
+        "group_name": child.group_name or ""
+    }
+
+    if request.method == "POST":
+        first_name = request.form.get("first_name", "").strip()
+        last_name = request.form.get("last_name", "").strip()
+        birth_date = request.form.get("birth_date", "").strip()
+        group_name = request.form.get("group_name", "").strip()
+
+        editing_child.update({
+            "first_name": first_name,
+            "last_name": last_name,
+            "birth_date": birth_date,
+            "group_name": group_name
+        })
+
+        if not first_name or not last_name or not birth_date:
+            flash("Заполните обязательные поля.", "danger")
+
+        elif len(group_name) > 50:
+            flash("Название группы слишком длинное.", "danger")
+
+        else:
+            try:
+                parsed_date = datetime.strptime(
+                    birth_date, "%Y-%m-%d"
+                ).date()
+
+                if parsed_date > datetime.today().date():
+                    raise ValueError
+
+                # Повторное шифрование персональных данных
+                child.set_personal_data(
+                    first_name,
+                    last_name,
+                    parsed_date.isoformat()
+                )
+
+                child.group_name = group_name or None
+
+                db.session.commit()
+
+                flash("Данные ребёнка успешно обновлены.", "success")
+
+                return redirect(url_for("admin.children_list"))
+
+            except ValueError:
+                db.session.rollback()
+                flash("Некорректная дата рождения.", "danger")
+
+    return render_template(
+        "children_list.html",
+        editing_child=editing_child
+    )
+
+
+# Деактивация и восстановление ребёнка
+@admin.route("/children/<int:child_id>/toggle", methods=["POST"])
+@role_required("admin")
+def toggle_child_status(child_id):
+    child = Child.query.filter_by(id=child_id).first_or_404()
+
+    status = request.form.get("status", "")
+
+    if status not in ("active", "inactive"):
+        flash("Некорректный статус ребёнка.", "danger")
+        return redirect(url_for("admin.children_list"))
+
+    child.is_active = status == "active"
+
+    db.session.commit()
+
+    flash(
+        "Ребёнок восстановлен."
+        if child.is_active
+        else "Ребёнок деактивирован.",
+        "success"
+    )
+
+    return redirect(url_for("admin.children_list"))
 
 
 @admin.route("/menu/add", methods=["GET", "POST"])
@@ -413,6 +516,9 @@ def add_staff():
         elif len(password) < 8:
             flash("Пароль должен содержать минимум 8 символов.", "danger")
 
+        elif not User.password_fits_bcrypt(password):
+            flash("Пароль должен занимать не более 72 байт.", "danger")
+
         elif User.query.filter_by(username=username).first():
             flash("Пользователь с таким логином уже существует.", "danger")
 
@@ -511,6 +617,9 @@ def add_parent():
 
         elif len(password) < 8:
             flash("Пароль должен содержать минимум 8 символов.", "danger")
+
+        elif not User.password_fits_bcrypt(password):
+            flash("Пароль должен занимать не более 72 байт.", "danger")
 
         elif User.query.filter_by(username=username).first():
             flash("Пользователь с таким логином уже существует.", "danger")
