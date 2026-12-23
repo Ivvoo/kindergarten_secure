@@ -11,6 +11,8 @@ class User(UserMixin, db.Model):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
+    first_name = db.Column(db.String(100))
+    last_name = db.Column(db.String(100))
     username = db.Column(db.String(100), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
@@ -66,6 +68,13 @@ class LoginLog(db.Model):
         nullable=False
     )
 
+class Group(db.Model):
+    __tablename__ = "groups"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), nullable=False, unique=True)
+    name_key = db.Column(db.String(50), nullable=False, unique=True)
+
+
 class Child(db.Model):
     __tablename__ = "children"
 
@@ -84,6 +93,7 @@ class Child(db.Model):
     birth_date_encrypted = db.Column(db.Text, nullable=False)
 
     # Дополнительная информация
+    group_id = db.Column(db.Integer, db.ForeignKey("groups.id"), index=True)
     group_name = db.Column(db.String(50))
     is_active = db.Column(db.Boolean, default=True, nullable=False)
 

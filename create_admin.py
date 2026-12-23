@@ -2,6 +2,7 @@
 from getpass import getpass
 
 from run import app
+from app.validation import valid_name
 from app.extensions import db
 from app.models import User
 
@@ -9,6 +10,10 @@ from app.models import User
 with app.app_context():
     print("Создание администратора")
 
+    first_name = input("Имя: ").strip()
+    last_name = input("Фамилия: ").strip()
+    if not valid_name(first_name) or not valid_name(last_name):
+        raise SystemExit("Введите имя и фамилию буквами.")
     username = input("Введите логин: ").strip()
     email = input("Введите email: ").strip()
 
@@ -30,7 +35,7 @@ with app.app_context():
             print("Пароли не совпадают.")
         else:
             admin = User(
-                username=username,
+                first_name=first_name, last_name=last_name, username=username,
                 email=email,
                 role="admin",
                 is_active=True

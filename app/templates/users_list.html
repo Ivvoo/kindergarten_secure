@@ -21,7 +21,7 @@
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Логин</th>
+                <th>Имя и фамилия</th><th>Логин</th>
                 <th>Email</th>
                 <th>Роль</th>
                 <th>Дата регистрации</th>
@@ -35,7 +35,8 @@
             {% for user in users %}
             <tr>
                 <td>{{ user.id }}</td>
-                <td>{{ user.username }}</td>
+                <td>{{ user.first_name or "—" }} {{ user.last_name or "" }}</td>
+                <td>{{ user.username }}<br><a href="{{ url_for('admin.edit_user', user_id=user.id) }}">Изменить данные и пароль</a></td>
                 <td>{{ user.email }}</td>
 
                 <td>

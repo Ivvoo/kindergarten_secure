@@ -36,7 +36,7 @@
         <br><br>
 
         <label>Дата меню:</label><br>
-        <input type="date" name="menu_date" required>
+        <input type="date" name="menu_date" min="{{ past }}" max="{{ future }}" required>
         <br><br>
 
         <label>Аллергены:</label><br>
@@ -48,5 +48,6 @@
 
     <br>
     <a href="{{ url_for('admin.dashboard') }}">Назад в панель администратора</a>
+{% include 'date_limits.html' %}
 </body>
 </html>

@@ -43,23 +43,27 @@
         <label>Дата рождения:</label><br>
 
         <input type="date"
-               name="birth_date"
+               name="birth_date" min="{{ birth_min }}" max="{{ today }}"
                value="{{ editing_child.birth_date }}"
                required>
 
         <br><br>
 
-        <label>Группа:</label><br>
-
-        <input type="text"
-               name="group_name"
-               value="{{ editing_child.group_name }}"
-               maxlength="50">
-
+        <label>Группа</label>
+        {% set selected_id = editing_child.group_id %}
+        {% include 'group_select.html' %}
         <br><br>
 
         <button type="submit">Сохранить изменения</button>
 
+    </form>
+    <h2>Перевод без изменения личных данных</h2>
+    <p>Текущая группа — {{ current_group or "Не указана" }}</p>
+    <form method="post" action="{{ url_for('admin.transfer_child', child_id=editing_child.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% set selected_id = none %}
+        {% include 'group_select.html' %}
+        <button>Перевести</button>
     </form>
 
     <br>
@@ -79,7 +83,7 @@
     <table border="1" cellpadding="8">
 
         <tr>
-            <th>ID</th>
+            <th>№</th>
             <th>Имя</th>
             <th>Фамилия</th>
             <th>Дата рождения</th>
@@ -92,7 +96,7 @@
         {% for child in children %}
 
         <tr>
-            <td>{{ child.id }}</td>
+            <td>{{ loop.index }}</td>
             <td>{{ child.first_name }}</td>
             <td>{{ child.last_name }}</td>
             <td>{{ child.birth_date }}</td>
@@ -181,5 +185,7 @@
 
     {% endif %}
 
+{% include 'name_check.html' %}
+{% include 'date_limits.html' %}
 </body>
 </html>

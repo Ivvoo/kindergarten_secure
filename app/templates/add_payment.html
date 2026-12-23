@@ -7,7 +7,7 @@
     <title>Выставление счёта</title>
 </head>
 <body>
-    <h1>Выставление счёта родителю</h1>
+    <h1>{{ 'Редактирование счёта' if bill else 'Выставление счёта родителю' }}</h1>
 
     <p>
         <a href="{{ url_for('admin.dashboard') }}">
@@ -30,8 +30,8 @@
             <label for="child_id">Ребёнок:</label><br>
             <select name="child_id" id="child_id" required>
                 <option value="">Выберите ребёнка</option>
-                {% for child in children %}
-                <option value="{{ child.id }}">
+                {% for child in children if not bill or child.id == bill.child_id %}
+                <option value="{{ child.id }}" {% if bill %}selected{% endif %}>
                     {{ child.first_name }} {{ child.last_name }}
                     — родитель: {{ child.parent_username }}
                 </option>
@@ -41,21 +41,18 @@
 
         <p>
             <label for="amount">Сумма оплаты:</label><br>
-            <input type="number"
-                   name="amount"
-                   id="amount"
-                   min="0.01"
-                   max="99999999.99"
-                   step="0.01"
-                   placeholder="Например, 15000"
-                   required>
+            <input type="text" inputmode="decimal" id="amount" name="amount"
+                   value="{{ bill.amount if bill else '' }}" required>
+            <small>От 0,01 до {{ max_amount }} ₽, до двух знаков после запятой.</small>
+            <span id="amount_error" role="alert"></span>
         </p>
 
         <p>
             <label for="payment_month">Месяц оплаты:</label><br>
             <input type="month"
                    name="payment_month"
-                   id="payment_month"
+                   id="payment_month" min="{{ today.isoformat()[:7] }}" max="{{ future.isoformat()[:7] }}"
+                   value="{{ bill.payment_month if bill else '' }}"
                    required>
         </p>
 
@@ -63,11 +60,40 @@
             <label for="due_date">Срок оплаты:</label><br>
             <input type="date"
                    name="due_date"
-                   id="due_date"
+                   id="due_date" min="{{ today }}" max="{{ future }}"
+                   value="{{ bill.due_date if bill else '' }}"
                    required>
         </p>
 
-        <button type="submit">Выставить счёт</button>
+        <button type="submit">{{ 'Сохранить' if bill else 'Выставить счёт' }}</button>
     </form>
+    <script>
+    const amount = document.getElementById('amount');
+    const error = document.getElementById('amount_error');
+    const maximum = {{ max_amount }};
+    function allowed(value) {
+        return /^(?:[0-9]{1,6}(?:[.,][0-9]{0,2})?)?$/.test(value)
+            && Number(value.replace(',', '.')) <= maximum;
+    }
+    let previous = allowed(amount.value) ? amount.value : '';
+    function validateAmount() {
+        const value = amount.value.replace(',', '.');
+        const ok = allowed(amount.value) && Number(value) > 0 && !value.endsWith('.');
+        amount.setCustomValidity(!value || ok ? '' : 'Введите сумму от 0,01 до ' + maximum + ' ₽.');
+    }
+    validateAmount();
+    amount.addEventListener('input', () => {
+        if (!allowed(amount.value)) {
+            amount.value = previous;
+            error.textContent = 'Лишний ввод отклонён. Проверьте сумму в поле.';
+        } else {
+            previous = amount.value;
+            error.textContent = '';
+        }
+        validateAmount();
+    });
+    amount.addEventListener('blur', () => { error.textContent = ''; });
+    </script>
+{% include 'date_limits.html' %}
 </body>
 </html>

@@ -1,0 +1,70 @@
+<script>
+(() => {
+    const months = ['Январь','Февраль','Март','Апрель','Май','Июнь',
+                    'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+    const pad = n => String(n).padStart(2, '0');
+    const refresh = {};
+    for (const input of document.querySelectorAll('input[type=date][min][max],input[type=month][min][max]')) {
+        const full = input.type === 'date';
+        const initial = input.value;
+        const minimum = input.min;
+        const maximum = input.max;
+        const box = document.createElement('span');
+        input.after(box);
+        function part(key, label) {
+            const field = document.createElement('select');
+            field.required = true;
+            field.id = input.name + '_' + key;
+            field.setAttribute('aria-label', label);
+            field.add(new Option(label, ''));
+            box.append(field, ' ');
+            return field;
+        }
+        const year = part('year','Год');
+        const month = part('month','Месяц');
+        const day = full ? part('day','День') : null;
+        if (input.labels) for (const label of Array.from(input.labels)) label.htmlFor = year.id;
+        const hint = document.createElement('small');
+        box.append(document.createElement('br'), hint);
+        const format = iso => iso.split('-').reverse().join('.');
+        input.type = 'hidden';
+        function options(field, start, end, names, wanted) {
+            field.options.length = 1;
+            const first = field === year ? start : 1;
+            const last = field === year ? end : field === month ? 12 :
+                (month.value ? new Date(+year.value, +month.value, 0).getDate() : 31);
+            for (let n=first; n<=last; n++) {
+                const option = new Option(names ? names[n-1] : pad(n), pad(n));
+                option.disabled = n < start || n > end;
+                field.add(option);
+            }
+            field.value = wanted;
+            if (field.selectedIndex < 0 || field.selectedOptions[0].disabled) field.selectedIndex = 0;
+            field.disabled = end < start;
+        }
+        function update(value) {
+            const bill = document.getElementById('payment_month');
+            let lower = minimum;
+            if (input.name === 'due_date' && bill && bill.value && bill.value+'-01' > minimum)
+                lower = bill.value+'-01';
+            hint.textContent = (input.name === 'birth_date' ? 'Возраст до 7 лет. ' : '') +
+                'Допустимый период с ' + format(lower) + ' по ' + format(maximum) + '.';
+            const [y,m,d] = value ? value.split('-') : [year.value,month.value,day?.value];
+            const [ly,lm,ld] = lower.split('-').map(Number);
+            const [uy,um,ud] = maximum.split('-').map(Number);
+            options(year,ly,uy,null,y);
+            const Y = Number(year.value);
+            options(month,Y===ly ? lm : 1,Y ? (Y===uy ? um : 12) : 0,months,m);
+            const M = Number(month.value);
+            if (day) options(day,Y===ly && M===lm ? ld : 1,
+                M ? (Y===uy && M===um ? ud : new Date(Y,M,0).getDate()) : 0,null,d);
+            input.value = Y && M && (!day || day.value)
+                ? [year.value,month.value,...(day ? [day.value] : [])].join('-') : '';
+            if (input.name === 'payment_month') refresh.due_date?.();
+        }
+        refresh[input.name] = update;
+        box.addEventListener('change', () => update());
+        update(initial);
+    }
+})();
+</script>

@@ -31,7 +31,7 @@
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Логин</th>
+                <th>Имя и фамилия</th><th>Логин</th>
                 <th>Email</th>
                 <th>Дата регистрации</th>
                 <th>Статус</th>
@@ -43,6 +43,7 @@
             {% for parent in parents %}
             <tr>
                 <td>{{ parent.id }}</td>
+                <td>{{ parent.first_name or "—" }} {{ parent.last_name or "" }}</td>
                 <td>{{ parent.username }}</td>
                 <td>{{ parent.email }}</td>
 

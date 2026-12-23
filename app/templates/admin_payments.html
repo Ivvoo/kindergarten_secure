@@ -64,6 +64,7 @@
                 </td>
                 <td>
                     {% if payment.status != "paid" %}
+                    <a href="{{ url_for('admin.add_payment', payment_id=payment.id) }}">Исправить счёт</a>
                     <form method="POST"
                           action="{{ url_for('admin.confirm_payment', payment_id=payment.id) }}">
                         <input type="hidden"

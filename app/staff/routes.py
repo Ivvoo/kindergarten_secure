@@ -1,5 +1,6 @@
 ﻿
 from datetime import date
+from ..validation import limits
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import current_user
@@ -28,9 +29,11 @@ def attendance():
 
     try:
         parsed_date = date.fromisoformat(selected_date)
+        if not limits()["past"] <= parsed_date <= date.today():
+            raise ValueError
     except ValueError:
-        parsed_date = date.today()
-        selected_date = parsed_date.isoformat()
+        flash("Выберите дату за последний год, не позднее сегодняшней.", "danger")
+        return redirect(url_for("staff.attendance"))
 
     children = Child.query.filter_by(
         is_active=True

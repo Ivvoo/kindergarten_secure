@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Учётная запись</title></head>
+<body>
+<h1>{{ 'Редактирование' if account else 'Добавление' }}
+    {{ {'staff':'сотрудника','parent':'родителя','admin':'администратора'}[role] }}</h1>
+{% for msg in get_flashed_messages() %}<p role="alert">{{ msg }}</p>{% endfor %}
+<form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for key, label in [('first_name','Имя'),('last_name','Фамилия'),('username','Логин'),('email','Электронная почта')] %}
+    <p><label>{{ label }}<br>
+        <input type="{{ 'email' if key == 'email' else 'text' }}" name="{{ key }}"
+               maxlength="{{ 120 if key == 'email' else 100 }}" required
+               value="{{ request.form.get(key, (account[key] or '') if account else '') }}">
+    </label></p>
+    {% endfor %}
+    {% if account %}
+    <p>Оставьте новый пароль пустым, чтобы сохранить текущий. Смена пароля завершит все сеансы пользователя.</p>
+    {% endif %}
+    <p><label>Новый пароль (от 8 символов, до 72 байт)<br>
+        <input type="password" autocomplete="new-password" name="password" minlength="8" maxlength="72" {% if not account %}required{% endif %}>
+    </label></p>
+    <p><label>Повторите новый пароль<br>
+        <input type="password" autocomplete="new-password" name="confirm_password" {% if not account %}required{% endif %}>
+    </label></p>
+    {% if account %}
+    <p><label>Ваш пароль администратора для смены почты или пароля<br>
+        <input type="password" autocomplete="off" name="admin_password">
+    </label></p>
+    {% endif %}
+    <button type="submit">{{ 'Сохранить' if account else 'Добавить' }}</button>
+</form>
+<p><a href="{{ url_for(back) }}">Назад к списку</a></p>
+{% include 'name_check.html' %}
+</body></html>

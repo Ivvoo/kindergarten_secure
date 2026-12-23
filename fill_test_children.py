@@ -1,7 +1,8 @@
 ﻿
 from app import create_app
 from app.extensions import db
-from app.models import User, Child
+from app.models import User, Child, Group
+from datetime import date
 
 TARGET_COUNT = 5000
 BATCH_SIZE = 500
@@ -27,6 +28,7 @@ with app.app_context():
         print("В базе уже достаточно записей.")
         raise SystemExit(0)
 
+    groups = Group.query.order_by(Group.id).all()
     missing = TARGET_COUNT - current_count
     print(f"Будет добавлено: {missing}")
 
@@ -34,19 +36,20 @@ with app.app_context():
 
     try:
         for number in range(current_count + 1, TARGET_COUNT + 1):
-            year = 2018 + number % 8
+            year = date.today().year - 1 - number % 6
             month = 1 + number % 12
             day = 1 + number % 28
 
             child = Child(
                 parent_id=parent.id,
-                group_name="Тестовая группа",
+                group_id=groups[number % len(groups)].id,
+                group_name=groups[number % len(groups)].name,
                 is_active=True
             )
 
             child.set_personal_data(
-                first_name=f"ТестовыйРебенок{number}",
-                last_name=f"ТестоваяФамилия{number}",
+                first_name=("Анна", "Иван")[number % 2],
+                last_name=("Тестова", "Тестов")[number % 2],
                 birth_date=f"{year:04d}-{month:02d}-{day:02d}"
             )
 

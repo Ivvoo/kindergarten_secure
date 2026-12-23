@@ -6,7 +6,11 @@ from .extensions import db, login_manager, bcrypt, csrf, limiter
 
 
 def create_app():
+    from flask import session
+    from .validation import limits
+    from .models import UserSession
     app = Flask(__name__)
+    app.context_processor(limits)
 
     app.config.from_object("config.Config")
 
@@ -32,7 +36,11 @@ def create_app():
 
             # Заблокированные пользователи не загружаются
             if user and user.is_active:
-                return user
+                token = session.get("user_session_token")
+                if token and UserSession.query.filter_by(
+                    user_id=user.id, session_token=token, is_active=True
+                ).first():
+                    return user
 
             return None
 
@@ -45,7 +53,14 @@ def create_app():
     app.register_blueprint(staff)
 
     with app.app_context():
+        from sqlalchemy import inspect
+        new_groups_table = not inspect(db.engine).has_table("groups")
         db.create_all()
+        from .models import Group
+        if new_groups_table:
+            for name in ("Младшая", "Средняя", "Старшая", "Подготовительная"):
+                db.session.add(Group(name=name, name_key=name.lower()))
+            db.session.commit()
 
     # Публичное меню для гостей
     @app.route("/menu")

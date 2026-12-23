@@ -1,12 +1,15 @@
 ﻿
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from datetime import datetime
+from email_validator import validate_email, EmailNotValidError
+from sqlalchemy.exc import IntegrityError
+from ..validation import valid_name, valid_birth, valid_bill, limits
 from decimal import Decimal, InvalidOperation
 from flask_login import current_user
 
 from ..security.decorators import role_required
 from ..extensions import db
-from ..models import Child, User, MenuItem, Payment, LoginLog, UserSession
+from ..models import Group, Child, User, MenuItem, Payment, LoginLog, UserSession
 
 admin = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -27,21 +30,25 @@ def add_child():
         first_name = request.form.get("first_name", "").strip()
         last_name = request.form.get("last_name", "").strip()
         birth_date = request.form.get("birth_date", "").strip()
-        group_name = request.form.get("group_name", "").strip()
+        group = selected_group()
 
         parent = db.session.get(User, parent_id) if parent_id else None
 
         if not parent or parent.role != "parent" or not parent.is_active:
             flash("Выберите действующего родителя.", "danger")
-        elif not first_name or not last_name or not birth_date:
-            flash("Заполните все обязательные поля.", "danger")
+        elif not valid_name(first_name) or not valid_name(last_name):
+            flash("Введите имя и фамилию буквами, без цифр.", "danger")
+        elif not valid_birth(birth_date):
+            flash("Дата рождения не может быть в будущем. Ребёнку должно быть меньше 7 лет.", "danger")
+        elif group is None:
+            flash("Выберите существующую группу.", "danger")
         else:
             try:
                 parsed_date = datetime.strptime(birth_date, "%Y-%m-%d").date()
 
                 child = Child(
                     parent_id=parent.id,
-                    group_name=group_name or None
+                    group_id=group.id, group_name=group.name
                 )
 
                 child.set_personal_data(
@@ -59,7 +66,7 @@ def add_child():
             except ValueError:
                 flash("Некорректная дата рождения.", "danger")
 
-    return render_template("add_child.html", parents=parents)
+    return render_template("add_child.html", parents=parents, groups=group_choices())
 
 
 # ==========================================
@@ -102,27 +109,28 @@ def edit_child(child_id):
         "first_name": personal_data["first_name"],
         "last_name": personal_data["last_name"],
         "birth_date": personal_data["birth_date"],
-        "group_name": child.group_name or ""
+        "group_id": child.group_id
     }
 
     if request.method == "POST":
         first_name = request.form.get("first_name", "").strip()
         last_name = request.form.get("last_name", "").strip()
         birth_date = request.form.get("birth_date", "").strip()
-        group_name = request.form.get("group_name", "").strip()
+        group = selected_group()
 
         editing_child.update({
             "first_name": first_name,
             "last_name": last_name,
             "birth_date": birth_date,
-            "group_name": group_name
+            "group_id": group.id if group else None
         })
 
-        if not first_name or not last_name or not birth_date:
-            flash("Заполните обязательные поля.", "danger")
-
-        elif len(group_name) > 50:
-            flash("Название группы слишком длинное.", "danger")
+        if not valid_name(first_name) or not valid_name(last_name):
+            flash("Введите имя и фамилию буквами, без цифр.", "danger")
+        elif not valid_birth(birth_date):
+            flash("Дата рождения не может быть в будущем. Ребёнку должно быть меньше 7 лет.", "danger")
+        elif group is None:
+            flash("Выберите существующую группу.", "danger")
 
         else:
             try:
@@ -140,7 +148,7 @@ def edit_child(child_id):
                     parsed_date.isoformat()
                 )
 
-                child.group_name = group_name or None
+                child.group_id, child.group_name = group.id, group.name
 
                 db.session.commit()
 
@@ -154,7 +162,7 @@ def edit_child(child_id):
 
     return render_template(
         "children_list.html",
-        editing_child=editing_child
+        editing_child=editing_child, groups=group_choices(), current_group=child.group_name
     )
 
 
@@ -202,6 +210,8 @@ def add_menu_item():
             try:
                 parsed_date = datetime.strptime(menu_date, "%Y-%m-%d").date()
 
+                if not limits()["past"] <= parsed_date <= limits()["future"]:
+                    raise ValueError
                 item = MenuItem(
                     name=name,
                     description=description or None,
@@ -259,8 +269,13 @@ def toggle_menu_item(item_id):
 
 
 @admin.route("/payments/add", methods=["GET", "POST"])
+@admin.route("/payments/<int:payment_id>/edit", methods=["GET", "POST"])
 @role_required("admin")
-def add_payment():
+def add_payment(payment_id=None):
+    existing = Payment.query.filter_by(id=payment_id).first_or_404() if payment_id is not None else None
+    if existing and existing.status != "pending":
+        flash("Оплаченный счёт нельзя изменить.", "danger")
+        return redirect(url_for("admin.payments_list"))
     children = Child.query.filter_by(is_active=True).order_by(Child.id).all()
 
     if request.method == "POST":
@@ -283,26 +298,22 @@ def add_payment():
                 parsed_month = datetime.strptime(payment_month, "%Y-%m")
                 parsed_due_date = datetime.strptime(due_date, "%Y-%m-%d").date()
 
-                if not amount.is_finite() or amount <= 0 or amount > Decimal("99999999.99"):
+                if not valid_bill(amount_text, parsed_month.date(), parsed_due_date):
                     raise ValueError
 
-                if amount.as_tuple().exponent < -2:
-                    raise ValueError
-
-                payment = Payment(
-                    child_id=child.id,
-                    parent_id=child.parent_id,
-                    amount=amount,
-                    payment_month=parsed_month.strftime("%Y-%m"),
-                    due_date=parsed_due_date,
-                    status="pending"
-                )
-
-                db.session.add(payment)
+                if existing:
+                    if existing.child_id != child.id:
+                        raise ValueError
+                    payment = existing
+                else:
+                    payment = Payment(child_id=child.id, parent_id=child.parent_id, status="pending")
+                    db.session.add(payment)
+                payment.amount = amount
+                payment.payment_month = payment_month
+                payment.due_date = parsed_due_date
                 db.session.commit()
-
-                flash("Счёт успешно выставлен родителю!", "success")
-                return redirect(url_for("admin.add_payment"))
+                flash("Счёт сохранён.", "success")
+                return redirect(url_for("admin.payments_list" if existing else "admin.add_payment"))
 
             except (ValueError, InvalidOperation):
                 db.session.rollback()
@@ -321,7 +332,7 @@ def add_payment():
             "parent_username": parent.username if parent else "Не найден"
         })
 
-    return render_template("add_payment.html", children=children_data)
+    return render_template("add_payment.html", children=children_data, bill=existing)
 
 
 @admin.route("/payments")
@@ -501,94 +512,6 @@ def staff_list():
     )
 
 
-# Добавление сотрудника
-@admin.route("/staff/add", methods=["GET", "POST"])
-@role_required("admin")
-def add_staff():
-    if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password", "")
-
-        if not username or not email or not password:
-            flash("Заполните все поля.", "danger")
-
-        elif len(password) < 8:
-            flash("Пароль должен содержать минимум 8 символов.", "danger")
-
-        elif not User.password_fits_bcrypt(password):
-            flash("Пароль должен занимать не более 72 байт.", "danger")
-
-        elif User.query.filter_by(username=username).first():
-            flash("Пользователь с таким логином уже существует.", "danger")
-
-        elif User.query.filter_by(email=email).first():
-            flash("Пользователь с такой электронной почтой уже существует.", "danger")
-
-        else:
-            employee = User(
-                username=username,
-                email=email,
-                role="staff",
-                is_active=True
-            )
-
-            employee.set_password(password)
-
-            db.session.add(employee)
-            db.session.commit()
-
-            flash("Сотрудник успешно добавлен!", "success")
-            return redirect(url_for("admin.staff_list"))
-
-    return render_template("add_staff.html")
-
-
-# Редактирование сотрудника
-@admin.route("/staff/<int:user_id>/edit", methods=["GET", "POST"])
-@role_required("admin")
-def edit_staff(user_id):
-    employee = User.query.filter_by(
-        id=user_id,
-        role="staff"
-    ).first_or_404()
-
-    if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        email = request.form.get("email", "").strip().lower()
-
-        if not username or not email:
-            flash("Заполните все поля.", "danger")
-
-        elif User.query.filter(
-            User.username == username,
-            User.id != employee.id
-        ).first():
-            flash("Этот логин уже занят.", "danger")
-
-        elif User.query.filter(
-            User.email == email,
-            User.id != employee.id
-        ).first():
-            flash("Эта электронная почта уже используется.", "danger")
-
-        else:
-            employee.username = username
-            employee.email = email
-
-            db.session.commit()
-
-            flash("Данные сотрудника обновлены.", "success")
-            return redirect(url_for("admin.staff_list"))
-
-    return render_template(
-        "edit_staff.html",
-        employee=employee
-    )
-# ==========================================
-# УПРАВЛЕНИЕ РОДИТЕЛЯМИ
-# ==========================================
-
 @admin.route("/parents")
 @role_required("admin")
 def parents_list():
@@ -601,92 +524,162 @@ def parents_list():
         parents=parents
     )
 # ==========================================
-# ДОБАВЛЕНИЕ РОДИТЕЛЯ
-# ==========================================
+
+
+@admin.route("/staff/add", methods=["GET", "POST"])
+@role_required("admin")
+def add_staff():
+    return account_form("staff")
+
 
 @admin.route("/parents/add", methods=["GET", "POST"])
 @role_required("admin")
 def add_parent():
-    if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password", "")
-
-        if not username or not email or not password:
-            flash("Заполните все поля.", "danger")
-
-        elif len(password) < 8:
-            flash("Пароль должен содержать минимум 8 символов.", "danger")
-
-        elif not User.password_fits_bcrypt(password):
-            flash("Пароль должен занимать не более 72 байт.", "danger")
-
-        elif User.query.filter_by(username=username).first():
-            flash("Пользователь с таким логином уже существует.", "danger")
-
-        elif User.query.filter_by(email=email).first():
-            flash("Пользователь с такой электронной почтой уже существует.", "danger")
-
-        else:
-            parent = User(
-                username=username,
-                email=email,
-                role="parent",
-                is_active=True
-            )
-
-            parent.set_password(password)
-
-            db.session.add(parent)
-            db.session.commit()
-
-            flash("Родитель успешно добавлен!", "success")
-            return redirect(url_for("admin.parents_list"))
-
-    return render_template("add_parent.html")
+    return account_form("parent")
 
 
-# ==========================================
-# РЕДАКТИРОВАНИЕ РОДИТЕЛЯ
-# ==========================================
+@admin.route("/staff/<int:user_id>/edit", methods=["GET", "POST"])
+@role_required("admin")
+def edit_staff(user_id):
+    return account_form("staff", User.query.filter_by(id=user_id, role="staff").first_or_404())
+
 
 @admin.route("/parents/<int:user_id>/edit", methods=["GET", "POST"])
 @role_required("admin")
 def edit_parent(user_id):
-    parent = User.query.filter_by(
-        id=user_id,
-        role="parent"
-    ).first_or_404()
+    return account_form("parent", User.query.filter_by(id=user_id, role="parent").first_or_404())
 
+
+@admin.route("/users/<int:user_id>/edit", methods=["GET", "POST"])
+@role_required("admin")
+def edit_user(user_id):
+    account = User.query.filter_by(id=user_id).first_or_404()
+    return account_form(account.role, account, "admin.users_list")
+
+
+def account_form(role, account=None, back=None):
+    back = back or ("admin.staff_list" if role == "staff" else "admin.parents_list")
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        email = request.form.get("email", "").strip().lower()
-
-        if not username or not email:
-            flash("Заполните все поля.", "danger")
-
-        elif User.query.filter(
-            User.username == username,
-            User.id != parent.id
-        ).first():
-            flash("Этот логин уже занят.", "danger")
-
-        elif User.query.filter(
-            User.email == email,
-            User.id != parent.id
-        ).first():
-            flash("Эта электронная почта уже используется.", "danger")
-
-        else:
-            parent.username = username
-            parent.email = email
-
+        fields = {key: request.form.get(key, "").strip()
+                  for key in ("first_name", "last_name", "username", "email")}
+        password = request.form.get("password", "")
+        try:
+            if not all(valid_name(fields[key]) for key in ("first_name", "last_name")):
+                raise ValueError("Укажите имя и фамилию буквами, без цифр.")
+            if not 1 <= len(fields["username"]) <= 100:
+                raise ValueError("Введите логин до 100 символов.")
+            try:
+                fields["email"] = validate_email(
+                    fields["email"], check_deliverability=False
+                ).normalized.lower()
+            except EmailNotValidError:
+                raise ValueError("Проверьте адрес электронной почты.") from None
+            if len(fields["email"]) > 120:
+                raise ValueError("Почта должна содержать не более 120 символов.")
+            if account is None or password:
+                if len(password) < 8 or not password.strip() or not User.password_fits_bcrypt(password):
+                    raise ValueError("Пароль должен содержать минимум 8 символов и до 72 байт.")
+                if password != request.form.get("confirm_password"):
+                    raise ValueError("Пароли не совпадают.")
+            if account and (password or fields["email"] != account.email):
+                if not current_user.check_password(request.form.get("admin_password", "")):
+                    raise ValueError("Подтвердите изменение своим паролем администратора.")
+            target = account or User(role=role, is_active=True)
+            for key, value in fields.items():
+                setattr(target, key, value)
+            if password:
+                target.set_password(password)
+                if account:
+                    UserSession.query.filter_by(user_id=target.id, is_active=True).update(
+                        {"is_active": False, "ended_at": datetime.utcnow()}
+                    )
+            db.session.add(target)
             db.session.commit()
+            flash("Данные сохранены.", "success")
+            if account and password and account.id == current_user.id:
+                return redirect(url_for("auth.login"))
+            return redirect(url_for(back))
+        except IntegrityError:
+            db.session.rollback()
+            flash("Этот логин или адрес почты уже занят.", "danger")
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "danger")
+    return render_template("account_form.html", account=account, role=role, back=back)
 
-            flash("Данные родителя обновлены.", "success")
-            return redirect(url_for("admin.parents_list"))
 
-    return render_template(
-        "edit_parent.html",
-        parent=parent
-    )
+def group_choices():
+    return Group.query.order_by(Group.name).all()
+
+
+def selected_group():
+    raw = request.form.get("group_id", "")
+    if not raw:
+        return None
+    if not raw.isascii() or not raw.isdigit() or len(raw) > 9:
+        return None
+    return db.session.get(Group, int(raw))
+
+
+@admin.route("/groups", methods=["GET", "POST"])
+@role_required("admin")
+def groups():
+    if request.method == "POST":
+        name = " ".join(request.form.get("name", "").split())
+        if not name or len(name) > 50 or not any(c.isalpha() for c in name):
+            flash("Введите название с буквами, до 50 символов.", "danger")
+        else:
+            group = (Group.query.filter_by(id=request.form.get("group_id", type=int)).first_or_404()
+                     if "group_id" in request.form else Group())
+            group.name = name
+            group.name_key = name.lower()
+            try:
+                db.session.add(group)
+                db.session.flush()
+                Child.query.filter_by(group_id=group.id).update({"group_name": name})
+                db.session.commit()
+                flash("Группа сохранена.", "success")
+            except IntegrityError:
+                db.session.rollback()
+                flash("Такая группа уже существует.", "danger")
+        return redirect(url_for("admin.groups"))
+
+    counts = db.session.query(
+        Child.group_id, db.func.count(Child.id),
+        db.func.count(Child.id).filter(Child.is_active.is_(True))
+    ).group_by(Child.group_id).all()
+    return render_template("groups.html", groups=group_choices(),
+                           totals={key: (total, active) for key, total, active in counts})
+
+
+@admin.route("/children/<int:child_id>/group", methods=["POST"])
+@role_required("admin")
+def transfer_child(child_id):
+    child = Child.query.filter_by(id=child_id).first_or_404()
+    group = selected_group()
+    if group is None:
+        flash("Выберите существующую группу.", "danger")
+    else:
+        child.group_id, child.group_name = group.id, group.name
+        db.session.commit()
+        flash("Группа ребёнка изменена.", "success")
+    return redirect(url_for("admin.edit_child", child_id=child.id))
+
+
+@admin.route("/groups/<int:group_id>/delete", methods=["POST"])
+@role_required("admin")
+def delete_group(group_id):
+    group = Group.query.filter_by(id=group_id).with_for_update().first()
+    if not group:
+        flash("Группа уже удалена.", "info")
+    elif Child.query.filter_by(group_id=group_id).first():
+        flash("Сначала переведите всех детей, включая неактивных, в другие группы.", "danger")
+    else:
+        try:
+            db.session.delete(group)
+            db.session.commit()
+            flash("Группа удалена.", "success")
+        except IntegrityError:
+            db.session.rollback()
+            flash("Группа используется. Обновите список и проверьте состав группы.", "danger")
+    return redirect(url_for("admin.groups"))

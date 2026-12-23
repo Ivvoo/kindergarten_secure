@@ -17,7 +17,7 @@
     <form method="GET">
         <label>Дата посещения:</label>
         <input type="date"
-               name="attendance_date"
+               name="attendance_date" min="{{ past }}" max="{{ today }}"
                value="{{ selected_date }}"
                required>
         <button type="submit">Выбрать дату</button>
@@ -72,5 +72,6 @@
     {% endif %}
 
     <a href="{{ url_for('staff.dashboard') }}">Назад в панель сотрудника</a>
+{% include 'date_limits.html' %}
 </body>
 </html>

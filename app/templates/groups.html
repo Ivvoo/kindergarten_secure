@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><title>Управление группами</title></head>
+<body>
+<h1>Управление группами</h1>
+<p><a href="{{ url_for('admin.dashboard') }}">Панель администратора</a> |
+<a href="{{ url_for('admin.children_list') }}">Список детей</a></p>
+{% for msg in get_flashed_messages() %}<p role="status">{{ msg }}</p>{% endfor %}
+<form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Новая группа <input name="name" required maxlength="50"></label>
+    <button>Создать</button>
+</form>
+<p>Чтобы перевести ребёнка, откройте его карточку в списке детей и нажмите «Редактировать».</p>
+<table border="1" cellpadding="8">
+<tr><th>Название</th><th>Всего детей</th><th>Активных</th><th>Изменить название для всей группы</th><th>Удаление</th></tr>
+{% for group in groups %}
+{% set total, active = totals.get(group.id, (0,0)) %}
+<tr><td>{{ group.name }}</td><td>{{ total }}</td><td>{{ active }}</td>
+<td><form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="group_id" value="{{ group.id }}">
+<input name="name" aria-label="Новое название группы {{ group.name }}" value="{{ group.name }}" maxlength="50" required>
+<button>Переименовать</button>
+</form></td>
+<td>
+{% if total %}
+<button disabled>Удалить</button> Сначала переведите всех детей
+{% else %}
+<form method="post" action="{{ url_for('admin.delete_group', group_id=group.id) }}"
+      data-name="{{ group.name }}" onsubmit="return confirm('Удалить группу «' + this.dataset.name + '»?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Удалить</button>
+</form>
+{% endif %}
+</td></tr>
+{% endfor %}
+</table>
+<p>Без группы — {{ totals.get(none,(0,0))[0] }}</p>
+</body></html>

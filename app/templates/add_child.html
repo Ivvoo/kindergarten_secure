@@ -26,11 +26,13 @@
         <br><br>
 
         <label>Дата рождения:</label>
-        <input type="date" name="birth_date" required>
+        <input type="date" name="birth_date" min="{{ birth_min }}" max="{{ today }}" required>
         <br><br>
 
         <label>Группа:</label>
-        <input type="text" name="group_name">
+        {% set selected_id = request.form.get('group_id')|int %}
+        {% include 'group_select.html' %}
+        <a href="{{ url_for('admin.groups') }}">Управление группами</a>
         <br><br>
 
         <label>Родитель:</label>
@@ -38,7 +40,7 @@
             <option value="">Выберите родителя</option>
             {% for parent in parents %}
             <option value="{{ parent.id }}">
-                {{ parent.username }} ({{ parent.email }})
+                {{ parent.first_name or "" }} {{ parent.last_name or "" }} · {{ parent.username }} ({{ parent.email }})
             </option>
             {% endfor %}
         </select>
@@ -49,5 +51,7 @@
 
     <br>
     <a href="{{ url_for('admin.dashboard') }}">Назад в панель администратора</a>
+{% include 'name_check.html' %}
+{% include 'date_limits.html' %}
 </body>
 </html>

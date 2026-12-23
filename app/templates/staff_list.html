@@ -31,7 +31,7 @@
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Логин</th>
+                <th>Имя и фамилия</th><th>Логин</th>
                 <th>Email</th>
                 <th>Дата регистрации</th>
                 <th>Статус</th>
@@ -43,6 +43,7 @@
             {% for employee in employees %}
             <tr>
                 <td>{{ employee.id }}</td>
+                <td>{{ employee.first_name or "—" }} {{ employee.last_name or "" }}</td>
                 <td>{{ employee.username }}</td>
                 <td>{{ employee.email }}</td>
 

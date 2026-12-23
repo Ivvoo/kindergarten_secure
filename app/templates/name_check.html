@@ -1,0 +1,10 @@
+<script>
+for (const field of document.querySelectorAll('input[name="first_name"], input[name="last_name"]')) {
+    field.maxLength = 100;
+    field.addEventListener('input', () => {
+        field.value = field.value.replace(/\p{N}/gu, '');
+        field.setCustomValidity(/^\p{L}+(?:[ '’-]\p{L}+)*$/u.test(field.value.trim())
+            ? '' : 'Введите имя или фамилию буквами. Допустимы дефис, пробел и апостроф.');
+    });
+}
+</script>

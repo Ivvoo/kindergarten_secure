@@ -8,11 +8,27 @@
 <body>
 
     <h1>Меню детского сада</h1>
+    
 
     <p>
-        <a href="{{ url_for('public_menu') }}">Главная страница</a>
-        {% if not current_user.is_authenticated %}
-        | <a href="{{ url_for('auth.login') }}">Войти в систему</a>
+        {% if current_user.is_authenticated %}
+
+        <a href="{{ url_for('index') }}">
+            Вернуться в личный кабинет
+        </a>
+
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+            <button type="submit">Выйти из системы</button>
+        </form>
+
+        {% else %}
+
+        <a href="{{ url_for('auth.login') }}">
+            Войти в систему
+        </a>
+
         {% endif %}
     </p>
 
